@@ -28,7 +28,8 @@ export function BudgetPage() {
     setPayablesPage,
     cardPage,
     setCardPage,
-    ITEMS_PER_PAGE,
+    LEDGER_ITEMS_PER_PAGE,
+    CARD_ITEMS_PER_PAGE,
     expandedCard,
     setExpandedCard,
     activeBill,
@@ -130,7 +131,7 @@ export function BudgetPage() {
               receivables={receivables}
               isLoading={isLoading}
               currentPage={receivablesPage}
-              itemsPerPage={ITEMS_PER_PAGE}
+              itemsPerPage={LEDGER_ITEMS_PER_PAGE}
               onPageChange={setReceivablesPage}
               onExpand={() => setExpandedCard('receivables')}
             />
@@ -141,7 +142,7 @@ export function BudgetPage() {
               payables={payables}
               isLoading={isLoading}
               currentPage={payablesPage}
-              itemsPerPage={ITEMS_PER_PAGE}
+              itemsPerPage={LEDGER_ITEMS_PER_PAGE}
               onPageChange={setPayablesPage}
               onExpand={() => setExpandedCard('payables')}
             />
@@ -155,7 +156,7 @@ export function BudgetPage() {
               activeCardBalance={activeCardRealBalance}
               activeBill={activeBill}
               currentPage={cardPage}
-              itemsPerPage={ITEMS_PER_PAGE}
+              itemsPerPage={CARD_ITEMS_PER_PAGE}
               onPageChange={setCardPage}
               onChangeActiveCard={setActiveCardTab}
               onExpand={() => setExpandedCard('creditCards')}

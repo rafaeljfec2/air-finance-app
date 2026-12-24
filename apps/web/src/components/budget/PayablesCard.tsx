@@ -1,8 +1,10 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { Maximize2, TrendingDown } from 'lucide-react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 
 import { BadgeStatus, CardContainer, CardHeader, CardTotal } from '@/components/budget';
+import { useSyncPaginationPage } from '@/components/budget/hooks/useSyncPaginationPage';
+import { sortPayablesForBudgetCard } from '@/components/budget/utils/sortPayablesForBudgetCard';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import type { Payable } from '@/types/budget';
@@ -25,10 +27,13 @@ export function PayablesCard({
   onExpand,
 }: Readonly<PayablesCardProps>) {
   const [isCollapsed, setIsCollapsed] = useState(false);
-  const totalPages = Math.ceil(payables.length / itemsPerPage) || 1;
+  const sortedPayables = useMemo(() => sortPayablesForBudgetCard(payables), [payables]);
+  const totalPages = Math.ceil(sortedPayables.length / itemsPerPage) || 1;
   const safePage = Math.min(Math.max(currentPage, 1), totalPages);
   const startIndex = (safePage - 1) * itemsPerPage;
-  const paginatedPayables = payables.slice(startIndex, startIndex + itemsPerPage);
+  const paginatedPayables = sortedPayables.slice(startIndex, startIndex + itemsPerPage);
+
+  useSyncPaginationPage(currentPage, safePage, onPageChange);
 
   const totalValue = payables.reduce((acc, p) => acc + p.value, 0);
 
@@ -64,20 +69,20 @@ export function PayablesCard({
       <AnimatePresence initial={false}>
         {!isCollapsed && (
           <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 'auto', opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.3, ease: 'easeInOut' }}
-            className="overflow-hidden"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2, ease: 'easeInOut' }}
+            className="flex flex-1 flex-col min-h-0 overflow-hidden"
           >
-            <div className="mt-2 flex flex-col justify-between min-h-[180px]">
+            <div className="mt-2 flex flex-1 flex-col min-h-0">
               {isLoading ? (
-                <div className="flex flex-1 items-center justify-center">
+                <div className="flex flex-1 items-center justify-center min-h-[120px]">
                   <Spinner size="md" className="text-rose-500" />
                 </div>
               ) : (
                 <>
-                  <div className="overflow-x-auto -mx-2">
+                  <div className="overflow-x-auto -mx-2 shrink-0">
                     <table className="w-full text-xs">
                       <thead>
                         <tr className="border-b border-border dark:border-border-dark">
@@ -125,7 +130,7 @@ export function PayablesCard({
                     </table>
                   </div>
                   {totalPages > 1 && (
-                    <div className="flex justify-between items-center mt-3 pt-2 border-t border-border/50 dark:border-border-dark/50">
+                    <div className="mt-auto flex shrink-0 justify-between items-center pt-2 border-t border-border/50 dark:border-border-dark/50">
                       <button
                         type="button"
                         className="p-1 px-3 rounded-md text-xs font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 disabled:opacity-30 transition-colors"

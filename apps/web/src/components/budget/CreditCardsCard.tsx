@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 
 import { CardContainer, CardHeader, CardTotal } from '@/components/budget';
 import { CreditCardBrandIcon } from '@/components/budget/CreditCardBrandIcon';
+import { useSyncPaginationPage } from '@/components/budget/hooks/useSyncPaginationPage';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import type { CreditCardBill, CreditCard as CreditCardType } from '@/types/budget';
@@ -75,6 +76,8 @@ export function CreditCardsCard({
   const startIndex = (safePage - 1) * itemsPerPage;
   const paginatedTransactions = sortedTransactions.slice(startIndex, startIndex + itemsPerPage);
 
+  useSyncPaginationPage(currentPage, safePage, onPageChange);
+
   const handlePrev = () => {
     onPageChange(Math.max(1, safePage - 1));
   };
@@ -119,20 +122,20 @@ export function CreditCardsCard({
       <AnimatePresence initial={false}>
         {!isCollapsed && (
           <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 'auto', opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.3, ease: 'easeInOut' }}
-            className="overflow-hidden"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2, ease: 'easeInOut' }}
+            className="flex flex-1 flex-col min-h-0 overflow-hidden"
           >
-            <div className="mt-2 flex flex-col justify-between min-h-[180px]">
+            <div className="mt-2 flex flex-1 flex-col min-h-0">
               {isLoading ? (
-                <div className="mt-6 flex justify-center">
+                <div className="flex flex-1 items-center justify-center min-h-[120px]">
                   <Spinner size="md" className="text-violet-500" />
                 </div>
               ) : (
                 <>
-                  <div className="flex gap-2 mb-2 mt-1 overflow-x-auto pb-1 justify-center">
+                  <div className="flex shrink-0 gap-2 mb-2 mt-1 overflow-x-auto pb-1 justify-center">
                     {cards.map((card) => {
                       const isActive = activeCardId === card.id;
                       let activeClass = '';
@@ -176,7 +179,7 @@ export function CreditCardsCard({
                     </div>
                   )}
 
-                  <div className="overflow-x-auto -mx-2">
+                  <div className="overflow-x-auto -mx-2 shrink-0">
                     <table className="w-full text-xs">
                       <thead>
                         <tr className="border-b border-border dark:border-border-dark">
@@ -216,7 +219,7 @@ export function CreditCardsCard({
                     </table>
                   </div>
                   {totalPages > 1 && (
-                    <div className="flex justify-between items-center mt-3 pt-2 border-t border-border/50 dark:border-border-dark/50">
+                    <div className="mt-auto flex shrink-0 justify-between items-center pt-2 border-t border-border/50 dark:border-border-dark/50">
                       <button
                         type="button"
                         className="p-1 px-3 rounded-md text-xs font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 disabled:opacity-30 transition-colors"

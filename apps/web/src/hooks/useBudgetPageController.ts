@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ExpandedCard } from '@/components/budget/BudgetExpandedModal';
 import { useAccounts } from '@/hooks/useAccounts';
 import { useBudget } from '@/hooks/useBudget';
+import { useBudgetCardPaginationSizes } from '@/hooks/useBudgetCardItemsPerPage';
 import { getPreviousBalance } from '@/services/transactionService';
 import { useCompanyStore } from '@/stores/company';
 
@@ -39,9 +40,16 @@ export function useBudgetPageController() {
   const [receivablesPage, setReceivablesPage] = useState(1);
   const [payablesPage, setPayablesPage] = useState(1);
   const [cardPage, setCardPage] = useState(1);
-  const ITEMS_PER_PAGE = 6;
+  const { ledger: LEDGER_ITEMS_PER_PAGE, credit: CARD_ITEMS_PER_PAGE } =
+    useBudgetCardPaginationSizes();
 
   const [expandedCard, setExpandedCard] = useState<ExpandedCard>(null);
+
+  useEffect(() => {
+    setReceivablesPage(1);
+    setPayablesPage(1);
+    setCardPage(1);
+  }, [filter.month, filter.year]);
 
   const activeCard = useMemo(
     () => cards.find((c) => c.id === activeCardTab),
@@ -117,7 +125,8 @@ export function useBudgetPageController() {
     setPayablesPage,
     cardPage,
     setCardPage,
-    ITEMS_PER_PAGE,
+    LEDGER_ITEMS_PER_PAGE,
+    CARD_ITEMS_PER_PAGE,
     expandedCard,
     setExpandedCard,
     activeBill,

@@ -3,12 +3,9 @@ import React from 'react';
 
 import { cn } from '@/lib/utils';
 
-export type SortDirection = 'asc' | 'desc' | null;
+import type { SortConfig } from './sortableColumn.types';
 
-export interface SortConfig<T extends string = string> {
-  field: T;
-  direction: SortDirection;
-}
+export type { SortConfig, SortDirection } from './sortableColumn.types';
 
 interface SortableColumnProps<T extends string = string> {
   field: T;

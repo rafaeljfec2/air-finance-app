@@ -29,11 +29,18 @@ export default defineConfig(({ mode }) => {
         '@': path.resolve(__dirname, './src'),
       },
     },
+    esbuild: {
+      target: 'es2021',
+    },
     optimizeDeps: {
       include: ['flatpickr'],
       exclude: [],
+      esbuildOptions: {
+        target: 'es2021',
+      },
     },
     build: {
+      target: 'es2021',
       outDir: 'dist',
       sourcemap: mode !== 'production',
       minify: 'terser',

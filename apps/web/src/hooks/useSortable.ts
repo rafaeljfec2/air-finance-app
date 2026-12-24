@@ -1,6 +1,6 @@
 import { useState, useCallback } from 'react';
 
-import { SortConfig, SortDirection } from '@/components/ui/SortableColumn';
+import type { SortConfig, SortDirection } from '@/components/ui/sortableColumn.types';
 
 interface UseSortableOptions<T extends string = string> {
   initialField?: T;
