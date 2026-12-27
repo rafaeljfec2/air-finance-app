@@ -1,4 +1,5 @@
 import { Modal } from '@/components/ui/Modal';
+import { cn } from '@/lib/utils';
 import type { CashFlow, CreditCard, CreditCardBill, Payable, Receivable } from '@/types/budget';
 
 import { CashFlowSection } from './sections/CashFlowSection';
@@ -45,14 +46,21 @@ export function BudgetExpandedModal({
   onActiveCardChange,
   onClose,
 }: BudgetExpandedModalProps) {
+  const isCreditCardsExpanded = expandedCard === 'creditCards';
+
   return (
     <Modal
       open={expandedCard !== null}
       onClose={onClose}
       title={getExpandedCardTitle(expandedCard)}
-      className="max-w-4xl max-h-[80vh] flex flex-col overflow-hidden"
+      className={cn(
+        'max-w-4xl flex flex-col overflow-hidden',
+        isCreditCardsExpanded
+          ? 'h-[min(80dvh,52rem)] max-h-[min(80dvh,52rem)] min-h-0'
+          : 'max-h-[80vh]',
+      )}
     >
-      <div className="flex-1">
+      <div className={cn('flex-1', isCreditCardsExpanded && 'flex min-h-0 flex-col')}>
         {expandedCard === 'cashFlow' && (
           <CashFlowSection cashFlow={cashFlow} isLoading={isLoading} />
         )}

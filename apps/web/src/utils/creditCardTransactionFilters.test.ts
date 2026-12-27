@@ -3,13 +3,17 @@ import { describe, expect, it } from 'vitest';
 import type { CreditCardBill } from '@/types/budget';
 
 import {
+  applyCreditCardColumnFilters,
   filterCreditCardTransactions,
+  getCreditCardColumnDisplayValue,
   isCashDebitTransaction,
   isDebitTransaction,
   isInstallmentTransaction,
   matchesCreditCardGridFilter,
   sumCreditCardTransactions,
+  type CreditCardColumnFilter,
 } from './creditCardTransactionFilters';
+import { formatCurrency } from './formatters';
 
 type Transaction = CreditCardBill['transactions'][number];
 
@@ -90,5 +94,42 @@ describe('creditCardTransactionFilters', () => {
     const filtered = filterCreditCardTransactions([installment, finishing, cash], 'finishing');
 
     expect(filtered).toEqual([finishing]);
+  });
+
+  describe('column filters', () => {
+    it('returns display values aligned with grid cells', () => {
+      expect(getCreditCardColumnDisplayValue(cash, 'description')).toBe('Supermercado');
+      expect(getCreditCardColumnDisplayValue(cash, 'category')).toBe('Compras');
+      expect(getCreditCardColumnDisplayValue(cash, 'value')).toBe(formatCurrency(cash.value));
+    });
+
+    it('filters rows by a single column', () => {
+      const filters: CreditCardColumnFilter[] = [
+        { field: 'description', values: new Set(['Supermercado']) },
+      ];
+
+      const filtered = applyCreditCardColumnFilters([installment, cash], filters);
+
+      expect(filtered.map((item) => item.id)).toEqual(['cash']);
+    });
+
+    it('combines column filters with AND', () => {
+      const filters: CreditCardColumnFilter[] = [
+        { field: 'category', values: new Set(['Parcelado']) },
+        { field: 'description', values: new Set(['Amazon - Parcela 2/3']) },
+      ];
+
+      const filtered = applyCreditCardColumnFilters([installment, cash], filters);
+
+      expect(filtered).toEqual([installment]);
+    });
+
+    it('ignores columns with empty selection', () => {
+      const filters: CreditCardColumnFilter[] = [{ field: 'description', values: new Set() }];
+
+      const filtered = applyCreditCardColumnFilters([installment, cash], filters);
+
+      expect(filtered).toHaveLength(2);
+    });
   });
 });

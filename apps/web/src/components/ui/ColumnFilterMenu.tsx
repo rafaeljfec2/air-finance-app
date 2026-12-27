@@ -1,23 +1,40 @@
-import { useState, useMemo, useEffect, useRef, memo } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 
 import { parseCurrency } from '@/utils/formatters';
 
-import type { SortField } from './TransactionGrid.types';
+export type ColumnFilterValueSortMode = 'text' | 'numeric';
 
-interface FilterMenuProps {
-  readonly field: SortField;
-  readonly items: string[];
-  readonly selectedValues: Set<string>;
-  readonly onFilter: (field: SortField, values: Set<string>) => void;
+export interface ColumnFilterMenuProps {
+  readonly columnKey: string;
+  readonly columnLabel: string;
+  readonly items: readonly string[];
+  readonly selectedValues: ReadonlySet<string>;
+  readonly onFilter: (columnKey: string, values: Set<string>) => void;
   readonly onClose: () => void;
-  readonly position?: { top: number; left: number };
+  readonly position?: { readonly top: number; readonly left: number };
+  readonly positionStrategy?: 'fixed' | 'absolute';
+  readonly valueSortMode?: ColumnFilterValueSortMode;
 }
 
-export const FilterMenu = memo(
-  ({ field, items, selectedValues, onFilter, onClose, position }: FilterMenuProps) => {
-    const [selected, setSelected] = useState<Set<string>>(selectedValues);
+export const ColumnFilterMenu = memo(
+  ({
+    columnKey,
+    columnLabel,
+    items,
+    selectedValues,
+    onFilter,
+    onClose,
+    position,
+    positionStrategy = 'fixed',
+    valueSortMode = 'text',
+  }: ColumnFilterMenuProps) => {
+    const [selected, setSelected] = useState<Set<string>>(() => new Set(selectedValues));
     const [searchTerm, setSearchTerm] = useState('');
     const menuRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+      setSelected(new Set(selectedValues));
+    }, [selectedValues]);
 
     useEffect(() => {
       const handleClickOutside = (event: MouseEvent) => {
@@ -28,6 +45,7 @@ export const FilterMenu = memo(
 
       const handleEscape = (event: KeyboardEvent) => {
         if (event.key === 'Escape') {
+          event.stopPropagation();
           onClose();
         }
       };
@@ -41,32 +59,30 @@ export const FilterMenu = memo(
     }, [onClose]);
 
     const uniqueValues = useMemo(() => {
-      const isNumericField = field === 'credit' || field === 'debit' || field === 'balance';
-
       const values = Array.from(new Set(items)).sort((a, b) => {
-        if (!isNumericField) {
+        if (valueSortMode !== 'numeric') {
           return a.localeCompare(b);
         }
 
-        const aValue = parseCurrency(a);
-        const bValue = parseCurrency(b);
-        return aValue - bValue;
+        return parseCurrency(a) - parseCurrency(b);
       });
+
       if (searchTerm) {
         return values.filter((value) => value.toLowerCase().includes(searchTerm.toLowerCase()));
       }
+
       return values;
-    }, [items, searchTerm, field]);
+    }, [items, searchTerm, valueSortMode]);
 
     const handleSelectAll = () => {
       const newSelected = new Set(uniqueValues);
       setSelected(newSelected);
-      onFilter(field, newSelected);
+      onFilter(columnKey, newSelected);
     };
 
     const handleClearAll = () => {
       setSelected(new Set());
-      onFilter(field, new Set());
+      onFilter(columnKey, new Set());
     };
 
     const handleCheckboxChange = (value: string) => {
@@ -77,12 +93,12 @@ export const FilterMenu = memo(
         newSelected.add(value);
       }
       setSelected(newSelected);
-      onFilter(field, newSelected);
+      onFilter(columnKey, newSelected);
     };
 
     const style = position
       ? {
-          position: 'fixed' as const,
+          position: positionStrategy,
           top: `${position.top}px`,
           left: `${position.left}px`,
         }
@@ -91,10 +107,10 @@ export const FilterMenu = memo(
     return (
       <div
         ref={menuRef}
-        className="z-50 w-56 rounded-lg border border-border dark:border-border-dark bg-card dark:bg-card-dark shadow-lg"
+        className="z-[100] w-56 rounded-lg border border-border dark:border-border-dark bg-card dark:bg-card-dark shadow-lg"
         style={{ minWidth: '200px', ...style }}
         role="menu"
-        aria-label={`Filtrar por ${field}`}
+        aria-label={`Filtrar por ${columnLabel}`}
       >
         <div className="p-2 border-b border-border dark:border-border-dark">
           <input
@@ -109,6 +125,7 @@ export const FilterMenu = memo(
         <div className="p-2 border-b border-border dark:border-border-dark">
           <div className="flex justify-between items-center">
             <button
+              type="button"
               onClick={handleSelectAll}
               className="text-xs text-primary-500 hover:text-primary-600 dark:text-primary-400 dark:hover:text-primary-300"
               aria-label="Selecionar todos os valores"
@@ -116,6 +133,7 @@ export const FilterMenu = memo(
               Selecionar todos
             </button>
             <button
+              type="button"
               onClick={handleClearAll}
               className="text-xs text-muted-foreground dark:text-muted-foreground-dark hover:text-text dark:hover:text-text-dark"
               aria-label="Limpar seleção"
@@ -152,4 +170,4 @@ export const FilterMenu = memo(
   },
 );
 
-FilterMenu.displayName = 'FilterMenu';
+ColumnFilterMenu.displayName = 'ColumnFilterMenu';

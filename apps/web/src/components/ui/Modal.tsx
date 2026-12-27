@@ -84,7 +84,11 @@ export function Modal({
             {title}
           </h2>
         )}
-        <div className={className?.includes('flex flex-col') ? 'flex flex-col h-full' : ''}>
+        <div
+          className={
+            className?.includes('flex flex-col') ? 'flex min-h-0 flex-1 flex-col' : undefined
+          }
+        >
           {children}
         </div>
       </dialog>

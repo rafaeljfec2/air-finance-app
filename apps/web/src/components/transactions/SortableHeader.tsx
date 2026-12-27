@@ -3,9 +3,14 @@ import type React from 'react';
 import { useRef, useState, useCallback, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 
+import { ColumnFilterMenu } from '@/components/ui/ColumnFilterMenu';
+import {
+  computeColumnFilterMenuPositionFromElement,
+  type ColumnFilterMenuAlign,
+} from '@/components/ui/columnFilterPosition';
+import { subscribeColumnFilterPositionUpdates } from '@/components/ui/columnFilterScroll';
 import { cn } from '@/lib/utils';
 
-import { FilterMenu } from './FilterMenu';
 import type {
   SortField,
   SortDirection,
@@ -44,31 +49,37 @@ export function SortableHeader({
   transactions,
   spacious = false,
 }: Readonly<SortableHeaderProps>) {
-  const thRef = useRef<HTMLTableCellElement>(null);
-  const [portalPosition, setPortalPosition] = useState<{ top: number; left: number } | null>(null);
+  const filterButtonRef = useRef<HTMLButtonElement>(null);
+  const [portalPosition, setPortalPosition] = useState<{
+    readonly top: number;
+    readonly left: number;
+  } | null>(null);
   const isOpen = activeFilter === field;
 
-  const computePosition = useCallback(() => {
-    if (!thRef.current) return;
-    const rect = thRef.current.getBoundingClientRect();
-    setPortalPosition({ top: rect.bottom, left: rect.left });
-  }, []);
+  const columnAlign: ColumnFilterMenuAlign =
+    field === 'credit' || field === 'debit' || field === 'balance' ? 'right' : 'left';
+
+  const updatePortalPosition = useCallback(() => {
+    if (!filterButtonRef.current) return;
+    setPortalPosition(
+      computeColumnFilterMenuPositionFromElement(filterButtonRef.current, columnAlign),
+    );
+  }, [columnAlign]);
 
   useEffect(() => {
     if (!isOpen) {
       setPortalPosition(null);
       return;
     }
-    computePosition();
 
-    const handleScrollOrResize = () => computePosition();
-    window.addEventListener('scroll', handleScrollOrResize, true);
-    window.addEventListener('resize', handleScrollOrResize);
-    return () => {
-      window.removeEventListener('scroll', handleScrollOrResize, true);
-      window.removeEventListener('resize', handleScrollOrResize);
-    };
-  }, [isOpen, computePosition]);
+    const anchor = filterButtonRef.current;
+    if (!anchor) {
+      return;
+    }
+
+    updatePortalPosition();
+    return subscribeColumnFilterPositionUpdates(anchor, updatePortalPosition);
+  }, [isOpen, updatePortalPosition]);
 
   const getAriaSort = () => {
     if (sortConfig.field !== field) return 'none';
@@ -82,7 +93,6 @@ export function SortableHeader({
 
   return (
     <th
-      ref={thRef}
       className={cn(
         'text-left',
         headerPaddingClass,
@@ -94,30 +104,33 @@ export function SortableHeader({
       aria-sort={getAriaSort()}
       onClick={() => onSort(field)}
     >
-      <div className="flex items-center justify-between">
+      <div className="flex items-center gap-1 min-w-0">
         <div
           className={cn(
-            'flex items-center gap-1',
+            'flex min-w-0 flex-1 items-center gap-1',
             field === 'credit' || field === 'debit' || field === 'balance'
-              ? 'justify-end w-full'
+              ? 'justify-end'
               : 'justify-start',
           )}
         >
-          {children}
+          <span className="min-w-0 truncate">{children}</span>
           <ArrowUpDown
             className={cn(
-              'h-3 w-3 transition-all',
+              'h-3 w-3 shrink-0 transition-all',
               sortConfig.field === field ? 'opacity-100' : 'opacity-0 group-hover:opacity-50',
               sortConfig.field === field && sortConfig.direction === 'asc' && 'rotate-180',
             )}
           />
         </div>
         <button
+          ref={filterButtonRef}
+          type="button"
           onClick={(e) => {
             e.stopPropagation();
             onFilterClick(field);
           }}
-          className="ml-2 p-1 hover:bg-background dark:hover:bg-background-dark rounded-md transition-colors"
+          className="shrink-0 p-1 hover:bg-background dark:hover:bg-background-dark rounded-md transition-colors"
+          aria-label={`Filtrar coluna ${typeof children === 'string' ? children : field}`}
         >
           <Filter
             className={cn(
@@ -132,13 +145,18 @@ export function SortableHeader({
       {activeFilter === field &&
         portalPosition &&
         createPortal(
-          <FilterMenu
-            field={field}
+          <ColumnFilterMenu
+            columnKey={field}
+            columnLabel={typeof children === 'string' ? children : field}
             items={getFieldValues(transactions, field)}
             selectedValues={filters.find((f) => f.field === field)?.values ?? new Set()}
-            onFilter={onFilter}
+            onFilter={(columnKey, values) => onFilter(columnKey as SortField, values)}
             onClose={onCloseFilter}
             position={portalPosition}
+            positionStrategy="fixed"
+            valueSortMode={
+              field === 'credit' || field === 'debit' || field === 'balance' ? 'numeric' : 'text'
+            }
           />,
           document.body,
         )}

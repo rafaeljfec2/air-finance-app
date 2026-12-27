@@ -1,8 +1,16 @@
 import type { CreditCardBill } from '@/types/budget';
+import { formatDate } from '@/utils/date';
+import { formatCurrency } from '@/utils/formatters';
 import { extractInstallment, isFinishingInstallment } from '@/utils/installment.utils';
 
 export type CreditCardBillTransaction = CreditCardBill['transactions'][number];
 export type CreditCardGridFilter = 'all' | 'installment' | 'cash' | 'finishing';
+export type CreditCardColumnFilterKey = 'date' | 'description' | 'category' | 'value';
+
+export type CreditCardColumnFilter = {
+  readonly field: CreditCardColumnFilterKey;
+  readonly values: ReadonlySet<string>;
+};
 
 const CREDIT_KEYWORDS = [
   'pagamento recebido',
@@ -77,6 +85,51 @@ export function sumCreditCardTransactions(
   transactions: ReadonlyArray<CreditCardBillTransaction>,
 ): number {
   return transactions.reduce((sum, transaction) => sum + transaction.value, 0);
+}
+
+export function getCreditCardColumnDisplayValue(
+  transaction: CreditCardBillTransaction,
+  field: CreditCardColumnFilterKey,
+): string {
+  switch (field) {
+    case 'date':
+      return formatDate(transaction.date);
+    case 'description':
+      return transaction.description;
+    case 'category':
+      return transaction.category;
+    case 'value':
+      return formatCurrency(transaction.value);
+    default: {
+      const _exhaustive: never = field;
+      return _exhaustive;
+    }
+  }
+}
+
+export function getCreditCardColumnFilterValues(
+  transactions: ReadonlyArray<CreditCardBillTransaction>,
+  field: CreditCardColumnFilterKey,
+): string[] {
+  return transactions.map((transaction) => getCreditCardColumnDisplayValue(transaction, field));
+}
+
+export function applyCreditCardColumnFilters(
+  transactions: ReadonlyArray<CreditCardBillTransaction>,
+  filters: ReadonlyArray<CreditCardColumnFilter>,
+): CreditCardBillTransaction[] {
+  const activeFilters = filters.filter((filter) => filter.values.size > 0);
+
+  if (activeFilters.length === 0) {
+    return [...transactions];
+  }
+
+  return transactions.filter((transaction) =>
+    activeFilters.every((filter) => {
+      const displayValue = getCreditCardColumnDisplayValue(transaction, filter.field);
+      return filter.values.has(displayValue);
+    }),
+  );
 }
 
 export function calculateCreditCardTotals(transactions: ReadonlyArray<CreditCardBillTransaction>): {
